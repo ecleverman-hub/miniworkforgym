@@ -1,0 +1,449 @@
+<!DOCTYPE html> 
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>越练越赚 - 课时费计算器</title>
+
+<!-- PWA 相关 -->
+<meta name="theme-color" content="#667eea">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+
+<style>
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --accent-color: #00d2ff;
+        --text-main: #2d3748;
+        --text-light: #718096;
+        --glass-bg: rgba(255, 255, 255, 0.92);
+        --glass-border: rgba(255, 255, 255, 0.6);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+
+    body {
+        background: radial-gradient(circle at top left, #a18cd1 0%, #fbc2eb 100%); 
+        /* 备用深色背景，如果你喜欢深色模式，可以解注下面这行 */
+        /* background: linear-gradient(135deg, #1a1c2c 0%, #4a192c 100%); */
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+        color: var(--text-main);
+    }
+
+    .container {
+        background: var(--glass-bg);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--glass-border);
+        border-radius: 24px;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        width: 100%;
+        max-width: 420px;
+        padding: 30px 25px;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+    }
+
+    h1 { 
+        font-size: 22px; 
+        font-weight: 800; 
+        background: var(--primary-gradient);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 5px;
+    }
+
+    .subtitle { color: var(--text-light); font-size: 13px; margin-bottom: 25px; }
+
+    /* 核心数据展示区 */
+    .hero-stat {
+        margin: 20px 0;
+        position: relative;
+    }
+    
+    .hero-label { font-size: 14px; color: var(--text-light); text-transform: uppercase; letter-spacing: 1px; }
+    
+    .hero-value {
+        font-size: 48px;
+        font-weight: 800;
+        color: #2d3748;
+        line-height: 1.1;
+        transition: color 0.3s;
+        font-variant-numeric: tabular-nums; /* 防止数字跳动 */
+    }
+    
+    .hero-value small { font-size: 16px; font-weight: 500; color: var(--text-light); }
+
+    /* 数据栅格 */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+    .stat-box {
+        background: rgba(247, 250, 252, 0.8);
+        padding: 15px;
+        border-radius: 16px;
+        text-align: left;
+    }
+
+    .stat-label { font-size: 12px; color: var(--text-light); margin-bottom: 4px; }
+    .stat-num { font-size: 18px; font-weight: 700; color: var(--text-main); }
+    
+    /* 输入框美化 */
+    .input-wrapper {
+        position: relative;
+        margin-bottom: 5px;
+    }
+    .input-wrapper input {
+        width: 100%;
+        background: transparent;
+        border: none;
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--text-main);
+        padding: 0;
+        height: auto;
+    }
+    .input-wrapper input:focus { outline: none; }
+
+    /* 进度条 */
+    .progress-section { margin-bottom: 30px; }
+    .progress-bg {
+        height: 8px;
+        background: #edf2f7;
+        border-radius: 10px;
+        overflow: hidden;
+        margin-bottom: 8px;
+    }
+    .progress-fill {
+        height: 100%;
+        background: var(--primary-gradient);
+        width: 0%;
+        border-radius: 10px;
+        transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+    }
+    /* 进度条光效 */
+    .progress-fill::after {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; bottom: 0; right: 0;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+        transform: translateX(-100%);
+        animation: shimmer 2s infinite;
+    }
+    @keyframes shimmer { 100% { transform: translateX(100%); } }
+
+    .progress-info { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-light); }
+
+    /* 按钮组 */
+    .btn-main {
+        background: var(--primary-gradient);
+        color: white;
+        border: none;
+        padding: 18px;
+        border-radius: 16px;
+        font-size: 18px;
+        font-weight: 600;
+        width: 100%;
+        cursor: pointer;
+        box-shadow: 0 10px 20px rgba(118, 75, 162, 0.3);
+        transition: transform 0.1s, box-shadow 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 15px;
+        position: relative;
+        overflow: hidden;
+    }
+    .btn-main:active { transform: scale(0.98); box-shadow: 0 5px 10px rgba(118, 75, 162, 0.2); }
+    
+    .btn-reset {
+        background: transparent;
+        color: #cbd5e0;
+        border: none;
+        font-size: 13px;
+        cursor: pointer;
+        padding: 10px;
+    }
+    .btn-reset:hover { color: #e53e3e; }
+
+    /* 历史记录 */
+    .history-section {
+        margin-top: 20px;
+        border-top: 1px solid #edf2f7;
+        padding-top: 20px;
+    }
+    .history-title { 
+        text-align: left; 
+        font-size: 14px; 
+        font-weight: 700; 
+        margin-bottom: 15px; 
+        display: flex; 
+        justify-content: space-between;
+        align-items: center;
+    }
+    .history-list {
+        max-height: 200px;
+        overflow-y: auto;
+        padding-right: 5px;
+    }
+    /* 自定义滚动条 */
+    .history-list::-webkit-scrollbar { width: 4px; }
+    .history-list::-webkit-scrollbar-thumb { background: #cbd5e0; border-radius: 4px; }
+
+    .history-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px dashed #edf2f7;
+        font-size: 14px;
+        animation: slideIn 0.3s ease-out;
+    }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .history-date { color: var(--text-light); font-size: 12px; }
+    .history-price { font-weight: 600; color: #805ad5; }
+
+    /* 简单的五彩纸屑 CSS 实现 */
+    .confetti {
+        position: absolute;
+        width: 10px; height: 10px;
+        background-color: #f00;
+        animation: fall linear forwards;
+        z-index: 999;
+    }
+    @keyframes fall { to { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>💃 越跳越赚计算器</h1>
+    <p class="subtitle">坚持就是胜利，把学费赚回来！</p>
+
+    <!-- 核心大数字 -->
+    <div class="hero-stat">
+        <div class="hero-label">当前每节课成本</div>
+        <div class="hero-value" id="avgCost">0<small>元</small></div>
+    </div>
+
+    <!-- 进度条 -->
+    <div class="progress-section">
+        <div class="progress-bg">
+            <div class="progress-fill" id="progressBar"></div>
+        </div>
+        <div class="progress-info">
+            <span id="progressText">回本进度 0%</span>
+            <span>目标: 20元/节</span>
+        </div>
+    </div>
+
+    <!-- 数据栅格 -->
+    <div class="stats-grid">
+        <div class="stat-box">
+            <div class="stat-label">已上课 (次)</div>
+            <div class="stat-num" id="classCount">0</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">总学费 (元)</div>
+            <div class="input-wrapper">
+                <input type="number" id="totalCost" value="4000">
+            </div>
+        </div>
+    </div>
+
+    <button class="btn-main" id="punchBtn">
+        <span>👊</span> 今天去上课了！
+    </button>
+    
+    <div class="history-section">
+        <div class="history-title">
+            <span>打卡记录</span>
+            <span style="font-size:12px; font-weight:normal; color:#cbd5e0">最近记录</span>
+        </div>
+        <div class="history-list" id="historyList">
+            <div style="text-align:center; color:#cbd5e0; padding:20px; font-size:12px;">暂无记录</div>
+        </div>
+    </div>
+
+    <button class="btn-reset" id="resetBtn">重置所有数据</button>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const totalCostInput = document.getElementById('totalCost');
+    const classCountElement = document.getElementById('classCount');
+    const avgCostElement = document.getElementById('avgCost');
+    const punchBtn = document.getElementById('punchBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const historyList = document.getElementById('historyList');
+    const progressBar = document.getElementById('progressBar');
+    const progressText = document.getElementById('progressText');
+
+    let classCount = 0;
+    let totalCost = 4000;
+    let history = [];
+
+    // 初始化加载
+    if (localStorage.getItem('danceClassData_v2')) {
+        const savedData = JSON.parse(localStorage.getItem('danceClassData_v2'));
+        classCount = savedData.classCount || 0;
+        totalCost = savedData.totalCost || 4000;
+        history = savedData.history || [];
+        totalCostInput.value = totalCost;
+    }
+
+    updateDisplay();
+
+    // 打卡逻辑
+    punchBtn.addEventListener('click', function() {
+        classCount++;
+        const now = new Date();
+        // 格式化时间 MM-DD HH:mm
+        const timeStr = `${(now.getMonth()+1).toString().padStart(2,'0')}-${now.getDate().toString().padStart(2,'0')} ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+        
+        history.unshift({
+            count: classCount,
+            timestamp: timeStr,
+            avgCost: calculateAvgCost()
+        });
+
+        saveData();
+        updateDisplay();
+        createConfetti(); // 触发特效
+        
+        // 按钮微反馈
+        punchBtn.innerHTML = "<span>🎉</span> 打卡成功！";
+        setTimeout(() => {
+            punchBtn.innerHTML = "<span>👊</span> 今天去上课了！";
+        }, 1500);
+    });
+
+    // 重置逻辑
+    resetBtn.addEventListener('click', function() {
+        if (confirm('确定要清空所有记录吗？')) {
+            classCount = 0;
+            history = [];
+            totalCost = parseInt(totalCostInput.value) || 4000;
+            saveData();
+            updateDisplay();
+        }
+    });
+
+    // 金额变动监听
+    totalCostInput.addEventListener('change', function() {
+        totalCost = parseInt(totalCostInput.value) || 4000;
+        saveData();
+        updateDisplay();
+    });
+
+    function calculateAvgCost() {
+        if (classCount === 0) return totalCost; 
+        return (totalCost / classCount).toFixed(1); // 保留1位小数
+    }
+
+    function updateDisplay() {
+        classCountElement.textContent = classCount;
+        
+        const avgCost = calculateAvgCost();
+
+        if (classCount > 0) {
+            avgCostElement.style.fontSize = "48px";
+            avgCostElement.style.lineHeight = "1.1";
+            avgCostElement.innerHTML = `${avgCost}<small>元</small>`;
+
+            if (avgCost < 50) avgCostElement.style.color = '#48bb78'; // 绿
+            else if (avgCost < 100) avgCostElement.style.color = '#ed8936'; // 橙
+            else avgCostElement.style.color = '#2d3748'; // 黑
+        } else {
+            avgCostElement.style.color = '#2d3748';
+            avgCostElement.style.fontSize = "24px";
+            avgCostElement.style.lineHeight = "52px";
+            avgCostElement.innerHTML = `尚未开始`;
+        }
+
+        // 进度条逻辑：目标 20 元/节，越接近越高
+        const targetPrice = 20; 
+        let progress = 0;
+        if (classCount > 0) {
+            if (avgCost <= targetPrice) {
+                progress = 100;
+            } else {
+                // 用次数模拟一个进度（大致：上课次数接近 totalCost/targetPrice 时满）
+                progress = Math.min(100, (classCount / (totalCost / targetPrice)) * 100);
+            }
+        }
+        
+        progressBar.style.width = `${progress}%`;
+        progressText.textContent = `回本进度 ${progress.toFixed(1)}%`;
+
+        updateHistory();
+    }
+
+    function updateHistory() {
+        if (history.length === 0) {
+            historyList.innerHTML = '<div style="text-align:center; color:#cbd5e0; padding:20px; font-size:12px;">加油，开始第一次打卡吧！</div>';
+            return;
+        }
+        historyList.innerHTML = '';
+        history.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'history-item';
+            div.innerHTML = `
+                <div>
+                    <span style="font-weight:bold; margin-right:8px;">第 ${item.count} 次</span>
+                    <span class="history-date">${item.timestamp}</span>
+                </div>
+                <div class="history-price">¥${item.avgCost}</div>
+            `;
+            historyList.appendChild(div);
+        });
+    }
+
+    function saveData() {
+        const data = { classCount, totalCost, history };
+        localStorage.setItem('danceClassData_v2', JSON.stringify(data));
+    }
+
+    // 撒花特效函数
+    function createConfetti() {
+        const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff'];
+        for (let i = 0; i < 50; i++) {
+            const confetti = document.createElement('div');
+            confetti.className = 'confetti';
+            confetti.style.left = Math.random() * 100 + 'vw';
+            confetti.style.top = '-10px';
+            confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+            confetti.style.animationDuration = (Math.random() * 3 + 2) + 's';
+            confetti.style.opacity = Math.random();
+            document.body.appendChild(confetti);
+            
+            setTimeout(() => {
+                confetti.remove();
+            }, 5000);
+        }
+    }
+
+    // 注册 Service Worker（PWA 关键）
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('service-worker.js').catch(err => {
+                console.log('ServiceWorker 注册失败：', err);
+            });
+        });
+    }
+});
+</script>
+</body>
+</html>
